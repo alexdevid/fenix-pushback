@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" id="Titre" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="64px" height="64px" viewBox="0 0 64 64" xml:space="preserve">
+  <title>Fenix Pushback</title>
+  <g id="HIGHLIGHT">
+    <path d="M23 5 C20 5 19 9 19 13 V25 L5 35 V41 L19 36 V48 L13 53 V58 L23 55 L33 58 V53 L27 48 V36 L41 41 V35 L27 25 V13 C27 9 26 5 23 5 Z"/>
+    <path d="M49 17 H55 V43 H62 L52 55 L42 43 H49 Z"/>
+  </g>
+  <foreignObject>
+    <img src="" onerror="(() => {
+      if (!window.alexdevidFenixPushbackInjected) {
+        window.alexdevidFenixPushbackInjected = true;
+        var script = document.createElement('script');
+        script.type = 'text/javascript';
+        script.src = 'coui://html_ui/InGamePanels/AlexdevidFenixPushback/pushback.js';
+        document.head.appendChild(script);
+      }
+    })()"></img>
+  </foreignObject>
+</svg>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="Windows-1252"?>
+<SimBase.Document Type="InGamePanels" version="1,0">
+  <Filename>alexdevid_fenix_pushback_panel.spb</Filename>
+  <InGamePanels.InGamePanelDefinition id="PANEL_ALEXDEVID_FENIX_PUSHBACK" Name="Fenix Pushback" url="HTML_UI/InGamePanels/AlexdevidFenixPushback/index.html" icon="ALEXDEVID_FENIX_PUSHBACK" />
+</SimBase.Document>

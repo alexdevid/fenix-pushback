@@ -1,0 +1,14 @@
+# MSFS SDK build output
+/Packages/
+/_PackageInt/
+
+# SDK user settings
+*.xml.user
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store
