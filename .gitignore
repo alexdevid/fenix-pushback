@@ -1,6 +1,7 @@
 # MSFS SDK build output
 /Packages/
 /_PackageInt/
+/*.zip
 
 # SDK user settings
 *.xml.user

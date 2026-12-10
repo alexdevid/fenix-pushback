@@ -1,6 +1,10 @@
 # Fenix Pushback v0.1.0
 Unofficial MSFS 2024 Community add-on. Native Fenix EFB pushback commands via localhost GraphQL. Toolbar icon loads the script automatically using the Parallel 42 toolbar injection technique (MIT, see LICENSE). No shared view listener code or simulator file overrides.
 
+## Download
+
+[Download latest release](https://github.com/alexdevid/fenix-pushback/releases/latest)
+
 ## Build
 From the extracted source directory in PowerShell, with MSFS closed:
 
