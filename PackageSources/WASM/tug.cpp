@@ -181,10 +181,11 @@ void Tug::follow(double lat, double lon, double hdg, double speed, double yaw, d
     writeVisual(values, std::hypot(speed, lateral));
 }
 
-void Tug::depart() {
-    if (!visualId) { remove(); return; }
+void Tug::depart(bool announce) {
+    if (!visualId) { remove(); if (announce) userWarning("Tug unavailable. Check the area before taxiing."); return; }
     if (departing) return;
     departing = true;
+    announceClearance = announce;
     clearance = departureTime = departureSpeed = 0;
     notify("Tug departing");
 }
@@ -202,7 +203,11 @@ void Tug::updateDeparture(double dt) {
 
     double targetSpeed = -2.2; // Reverse away from the aircraft first, in meters per second.
     if (clearance >= 5.0) {
-        if (distance < 1.0) { remove(); return; }
+        if (distance < 1.0) {
+            if (announceClearance) userMessage("Tug disconnected. Have a good flight!");
+            remove();
+            return;
+        }
         const double targetHeading = std::atan2(dx, dy) / rad;
         const double error = std::fmod(targetHeading - hdg + 540.0, 360.0) - 180.0;
         hdg = std::fmod(hdg + std::clamp(error, -25.0 * dt, 25.0 * dt) + 360.0, 360.0);
@@ -210,13 +215,17 @@ void Tug::updateDeparture(double dt) {
     }
     departureSpeed += std::clamp(targetSpeed - departureSpeed, -2.0 * dt, 2.0 * dt);
     const double step = departureSpeed * dt;
-    if (clearance < 5.0) clearance += std::abs(step);
+    clearance += std::abs(step);
     double values[] = {
         lat + step * std::cos(hdg * rad) / metersPerDegree,
         lon + step * std::sin(hdg * rad) / (metersPerDegree * cosine),
         hdg
     };
     writeVisual(values, departureSpeed / 0.3048);
+    if (announceClearance && clearance >= 8.0) {
+        announceClearance = false;
+        userMessage("Tug disconnected. Have a good flight!");
+    }
 }
 
 void Tug::idle(double dt) {
@@ -231,6 +240,7 @@ void Tug::idle(double dt) {
 }
 void Tug::remove() {
     departing = false;
+    announceClearance = false;
     spawnPending = false;
     if (!visualId) return;
     SimConnect_AIRemoveObject(connection, visualId, visualRemoveRequest);

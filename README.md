@@ -23,10 +23,10 @@ Download the latest release ZIP and extract the `alexdevid-fenix-pushback` folde
 
 1. Set the parking brake, disconnect ground power and remove wheel chocks.
 2. Press Num 7 and wait for the ready message.
-3. Release the parking brake and use Num 5, 4 or 6 to move.
+3. Release the parking brake to start pushback automatically. Use Num 4 or 6 to turn once pushback is underway; Num 5 resumes after stopping.
 4. Press Num 0 to stop. Resume if necessary, or set the parking brake and press Num 9 to finish. Wait for the tug to clear the nose gear before taxiing.
 
-Remove conflicting simulator keyboard bindings. Ground crew messages appear automatically in the native MSFS notification area and disappear after approximately five seconds. Diagnostic logs remain available in the DevMode console under `[PushbackWASM]`.
+Remove conflicting simulator keyboard bindings. Ground crew messages appear automatically in the native MSFS notification area and disappear after approximately four seconds. Diagnostic logs remain available in the DevMode console under `[PushbackWASM]`.
 
 ## Compatibility and limitations
 

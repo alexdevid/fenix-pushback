@@ -13,7 +13,9 @@ public:
     void shutdown();
     void update(double dt);
     void command(Command id);
-    bool isActive() const { return active; }
+    bool isActive() const { return phase != Phase::Idle; }
+    bool isDisconnecting() const { return phase == Phase::Disconnecting; }
+    bool departureRequested() const { return disconnectRequested; }
     double pushSpeed() const { return speed; }
     double yawRate() const { return yaw; }
     void pose(double& lat, double& lon, double& hdg) const { lat = latitude; lon = longitude; hdg = heading; }
@@ -21,12 +23,15 @@ public:
 private:
     HANDLE connection;
     const Aircraft* aircraft = nullptr;
-    bool active = false, moving = false;
+    enum class Phase { Idle, Connecting, Ready, Moving, Stopping, Stopped, Disconnecting };
+    Phase phase = Phase::Idle;
+    bool disconnectRequested = false;
+    bool previousParked = true;
     double speed = 0, yaw = 0, requestedSpeed = 3;
     int turn = 0;
     double basePitch = 0, noseLift = 0;
-    bool liftRequested = false, lowering = false, ready = false;
-    double liftWait = 0;
+
+    double liftWait = 0, readyWait = 0;
 
 
     bool positionHeld = false;

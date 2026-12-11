@@ -3,7 +3,7 @@
     window.alexdevidPushbackBootstrap = true;
 
     const theme = 'GAMEPLAY';
-    const duration = 5000;
+    const duration = 4000;
 
 
     function notificationId(message) {
@@ -18,7 +18,7 @@
         const notifications = RegisterViewListener('JS_LISTENER_NOTIFICATIONS');
         const listener = RegisterViewListener('JS_LISTENER_COMM_BUS');
 
-        listener.on('alexdevid.pushback.message', value => {
+        function show(value, style) {
             const message = String(value).replace(/\0/g, '');
             const id = notificationId(message);
             notifications.triggerToAllSubscribers('SendNewNotification', {
@@ -26,7 +26,7 @@
                 id,
                 type: 'STACKABLE',
                 theme,
-                style: 'INFO',
+                style,
                 title: 'Ground crew: ' + message,
                 description: '',
                 params: {
@@ -39,7 +39,9 @@
                     buttons: []
                 }
             });
-        });
+        }
+        listener.on('alexdevid.pushback.message', value => show(value, 'INFO'));
+        listener.on('alexdevid.pushback.warning', value => show(value, 'WARNING'));
         listener.on('alexdevid.pushback.hide', value => {
             const message = String(value).replace(/\0/g, '');
             notifications.triggerToAllSubscribers('HideNotification', 'STACKABLE', theme, notificationId(message));

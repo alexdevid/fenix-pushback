@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.1
+
+- Refined the pushback workflow with explicit connection, readiness, movement, stopping and disconnection states.
+- Automatically commence initial pushback when parking brakes are released after the ready announcement; Num 5 resumes a stopped pushback.
+- Added contextual warnings for invalid actions and equipment or parking-brake requirements.
+- Improved ground crew phrasing and differentiated information from warning notifications.
+- Reduced notification duration to approximately four seconds.
+- Added a three-second stand-by delay after nose lift and a farewell when the tug has travelled approximately eight metres away along its departure route.
+
 ## v0.4.0
 
 - Added native in-game ground crew notifications for pushback status, parking brakes, ground power and wheel chocks.

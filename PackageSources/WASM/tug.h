@@ -15,7 +15,7 @@ public:
     void assigned(const SIMCONNECT_RECV_ASSIGNED_OBJECT_ID& data);
     void follow(double lat, double lon, double hdg, double speed = 0, double yaw = 0, double dt = 0.016);
     void idle(double dt);
-    void depart();
+    void depart(bool announce);
     bool isDeparting() const { return departing; }
     void remove();
 
@@ -30,7 +30,7 @@ private:
     double articulation = 0;
     double homeLat = 0, homeLon = 0;
     double lastPose[3]{};
-    bool departing = false;
+    bool departing = false, announceClearance = false;
     double clearance = 0, departureTime = 0, departureSpeed = 0;
     void updateDeparture(double dt);
     void writeVisual(const double (&values)[3], double speed);

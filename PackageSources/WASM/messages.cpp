@@ -27,17 +27,20 @@ namespace {
     }
 }
 
-void userMessage(const char* message) {
+static void showMessage(const char* message, bool warning) {
     notify(message);
     for (auto& notification : pending) {
         if (notification.text == message) {
-            notification.remaining = 6;
+            notification.remaining = 5;
             return;
         }
     }
-    send("alexdevid.pushback.message", message);
-    pending.push_back({message, 6});
+    send(warning ? "alexdevid.pushback.warning" : "alexdevid.pushback.message", message);
+    pending.push_back({message, 5});
 }
+
+void userMessage(const char* message) { showMessage(message, false); }
+void userWarning(const char* message) { showMessage(message, true); }
 
 void updateMessages() {
     for (auto it = pending.begin(); it != pending.end();) {

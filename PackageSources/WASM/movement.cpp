@@ -53,7 +53,8 @@ bool Movement::updatePosition(double dt) {
 
 void Movement::shutdown() {
     releasePosition();
-    active = moving = ready = liftRequested = lowering = false;
+    phase = Phase::Idle;
+    disconnectRequested = false;
     aircraft = nullptr;
 }
 
@@ -63,8 +64,8 @@ bool Movement::writePitch(double pitch) {
 }
 
 bool Movement::equipmentClear(const Aircraft& aircraft) {
-    if (aircraft.gpuConnected()) { userMessage("Please disconnect ground power before moving."); return false; }
-    if (aircraft.chocksEnabled()) { userMessage("Please remove wheel chocks before moving."); return false; }
+    if (aircraft.gpuConnected()) { userWarning("Please disconnect external power."); return false; }
+    if (aircraft.chocksEnabled()) { userWarning("Please remove wheel chocks."); return false; }
     return true;
 }
 bool Movement::writeMotion(double speed, double yaw) {
@@ -74,136 +75,160 @@ bool Movement::writeMotion(double speed, double yaw) {
 }
 
 void Movement::update(double dt) {
-    if (!active) return;
+    if (!isActive()) return;
     double ground = 0, attached = 0;
     if (!read("SIM ON GROUND", "Bool", ground) || ground != 1 ||
         !read("PUSHBACK ATTACHED", "Bool", attached) || attached != 0) {
         releasePosition();
-        active = moving = false;
-        userMessage("Experimental movement ended");
+        phase = Phase::Idle;
+        disconnectRequested = false;
+        userWarning("Pushback interrupted.");
         return;
     }
     const bool parked = aircraft->parkingBrakeSet();
-    if (!ready && !lowering && (!parked || !equipmentClear(*aircraft))) {
-        if (!parked) userMessage("Please set parking brakes during nose lift.");
-        moving = false;
-        lowering = true;
+    const bool brakeReleased = previousParked && !parked;
+    previousParked = parked;
+    if (phase == Phase::Connecting && (!parked || !equipmentClear(*aircraft))) {
+        if (!parked) userWarning("Please keep parking brakes set while connecting.");
+        phase = Phase::Disconnecting;
     }
-    if (liftRequested || noseLift > 0 || lowering) {
-        const double targetLift = lowering ? 0.0 : 1.2;
-        noseLift += std::clamp(targetLift - noseLift, -0.5 * dt, 0.5 * dt);
-        // MSFS pitch SimVar is negative for nose-up attitude.
-        if (!writePitch(basePitch - noseLift)) {
-            moving = false;
-            lowering = true;
-            userMessage("Nose lift write failed");
-            releasePosition();
-            active = false;
-            writeMotion(0, 0);
-            return;
-        } else if (lowering && noseLift <= 0) {
-            writeMotion(0, 0);
-            releasePosition();
-            active = moving = liftRequested = lowering = false;
-            userMessage("Experimental movement ended");
-            return;
-        }
+
+    const bool lowering = phase == Phase::Disconnecting;
+    const double targetLift = lowering ? 0.0 : 1.2;
+    noseLift += std::clamp(targetLift - noseLift, -0.5 * dt, 0.5 * dt);
+    // MSFS pitch SimVar is negative for nose-up attitude.
+    if (!writePitch(basePitch - noseLift)) {
+        userWarning("Unable to control nose lift. Please set parking brakes.");
+        releasePosition();
+        phase = Phase::Idle;
+        disconnectRequested = false;
+        writeMotion(0, 0);
+        return;
     }
-    if (!ready && !lowering && noseLift >= 1.19) {
+    if (lowering && noseLift <= 0) {
+        writeMotion(0, 0);
+        releasePosition();
+        phase = Phase::Idle;
+        return;
+    }
+    if (phase == Phase::Connecting && noseLift >= 1.19) {
         double actualPitch = 0;
         if (read("PLANE PITCH DEGREES", "degrees", actualPitch) &&
             std::abs(actualPitch - (basePitch - 1.2)) <= 0.15) {
-            ready = true;
-            userMessage("Ready for pushback. Release parking brakes.");
+            if ((readyWait += dt) >= 3.0) {
+                phase = Phase::Ready;
+                userMessage("Ready for pushback. Release parking brakes.");
+            }
         } else if ((liftWait += dt) >= 5.0) {
-            userMessage("Nose lift confirmation timed out.");
-            lowering = true;
+            userWarning("Nose lift confirmation timed out.");
+            phase = Phase::Disconnecting;
         }
     }
-    if (moving && !equipmentClear(*aircraft)) moving = false;
-    if (parked) moving = false;
-    const double target = moving && ready ? requestedSpeed : 0;
+    if (brakeReleased && phase == Phase::Ready && equipmentClear(*aircraft)) {
+        turn = 0;
+        phase = Phase::Moving;
+        userMessage("Commencing pushback. You may start engines.");
+    } else if (brakeReleased && phase == Phase::Stopped) {
+        userWarning("Tug still connected. Resume push or set parking brakes to disconnect.");
+    }
+    if (phase == Phase::Moving && (parked || !equipmentClear(*aircraft))) phase = Phase::Stopping;
+    const bool moving = phase == Phase::Moving;
+    const double target = moving ? requestedSpeed : 0;
     speed += std::clamp(target - speed, -4.0 * dt, 2.0 * dt);
     const double yawTarget = moving ? turn * speed * 0.012 : 0;
     yaw += std::clamp(yawTarget - yaw, -0.15 * dt, 0.15 * dt);
     if (parked) speed = yaw = 0;
+
     // Frozen horizontal position is authoritative; velocity supports wheel animation.
     if (!updatePosition(dt)) {
-        moving = false;
         speed = yaw = 0;
-        lowering = true;
-        userMessage("Position write failed. Please set parking brakes.");
+        phase = Phase::Disconnecting;
+        disconnectRequested = false;
+        userWarning("Position control lost. Please set parking brakes.");
     }
     if (!writeMotion(speed, 0)) {
         releasePosition();
-        active = moving = false;
-        userMessage("Experimental motion write failed");
+        phase = Phase::Idle;
+        disconnectRequested = false;
+        userWarning("Pushback interrupted. Please set parking brakes.");
+        return;
+    }
+    if (phase == Phase::Stopping && speed <= 0.01 && std::abs(yaw) <= 0.001) {
+        phase = Phase::Stopped;
+        userMessage(parked ? "Pushback stopped. Parking brakes confirmed." : "Pushback stopped. Please set parking brakes.");
     }
 }
 
 void Movement::command(Command id) {
     if (id < Straight || id > Deactivate) return;
+    if (id == Activate && isActive()) return;
+    if (id != Activate && !isActive()) return;
+    if (phase == Phase::Disconnecting) return;
+
     double ground, groundSpeed, attached;
-    if (!read("SIM ON GROUND", "Bool", ground) || !read("GROUND VELOCITY", "knots", groundSpeed) ||
+    if (!read("SIM ON GROUND", "Bool", ground) ||
+        !read("GROUND VELOCITY", "knots", groundSpeed) ||
         !read("PUSHBACK ATTACHED", "Bool", attached)) {
-        userMessage("State read failed");
+        userWarning("Unable to read aircraft state.");
         return;
     }
     if (ground != 1 || attached != 0) {
-        if (id == Activate) {
-            char message[120];
-            std::snprintf(message, sizeof(message), "Pushback unavailable: on ground=%.0f native tug attached=%.0f", ground, attached);
-            notify(message);
-        }
+        if (id == Activate) userWarning("Pushback unavailable.");
         return;
     }
-    const Aircraft& profile = active ? *aircraft : detectAircraft();
+
+    const Aircraft& profile = isActive() ? *aircraft : detectAircraft();
     const bool parked = profile.parkingBrakeSet();
 
     if (id == Activate) {
-        if (!parked) { userMessage("Please set parking brakes before starting."); return; }
+        if (!parked) { userWarning("Please set parking brakes before calling pushback."); return; }
         if (!equipmentClear(profile)) return;
-        if (!active && std::abs(groundSpeed) <= 0.5) {
-            if (!read("PLANE PITCH DEGREES", "degrees", basePitch)) { userMessage("Pitch read failed"); return; }
-            if (!beginPositionControl()) { userMessage("Position control unavailable."); return; }
-            noseLift = 0;
-            liftRequested = true;
-            lowering = ready = false;
-            liftWait = 0;
-            active = true;
-            aircraft = &profile;
-            moving = false;
-            speed = yaw = 0;
-            requestedSpeed = 3;
-            turn = 0;
-            userMessage("Lifting nose. Keep parking brakes set.");
-        }
+        if (std::abs(groundSpeed) > 0.5) { userWarning("Please stop the aircraft before calling pushback."); return; }
+        if (!read("PLANE PITCH DEGREES", "degrees", basePitch)) { userWarning("Unable to read aircraft pitch."); return; }
+        if (!beginPositionControl()) { userWarning("Position control unavailable."); return; }
+        noseLift = liftWait = readyWait = speed = yaw = 0;
+        requestedSpeed = 3;
+        turn = 0;
+        disconnectRequested = false;
+        previousParked = true;
+        phase = Phase::Connecting;
+        aircraft = &profile;
+        userMessage("Connecting tug. Stand by.");
         return;
     }
-    if (!active) return;
+    if (phase == Phase::Connecting) return;
     if (id == Deactivate) {
-        if (parked && speed <= 0.01) {
-            moving = false;
-            lowering = true;
+        if (phase == Phase::Moving || phase == Phase::Stopping || !parked) {
+            userWarning("Stop pushback and set parking brakes before disconnecting.");
+            return;
         }
+        disconnectRequested = true;
+        phase = Phase::Disconnecting;
+        userMessage("Parking brakes confirmed. Disconnecting tug.");
         return;
     }
     if (id == Stop) {
-        moving = false;
-        userMessage("Pushback stopped. Please set parking brakes.");
+        if (phase == Phase::Moving) phase = Phase::Stopping;
         return;
     }
-    if (!ready || parked || lowering) return;
+    if (phase == Phase::Stopping) return;
+
     if (id >= Straight && id <= Right) {
+        if (phase != Phase::Moving && id != Straight) return;
+        if (parked) {
+            if (id == Straight) userWarning("Please release parking brakes.");
+            return;
+        }
         if (!equipmentClear(profile)) return;
         turn = id == Left ? -1 : id == Right ? 1 : 0;
-        if (!moving) userMessage("Pushback started");
-        moving = true;
+        if (phase == Phase::Ready) userMessage("Commencing pushback. You may start engines.");
+        else if (phase == Phase::Stopped) userMessage("Resuming pushback.");
+        phase = Phase::Moving;
     }
+    if (phase != Phase::Moving && phase != Phase::Stopped) return;
     if (id == Faster) requestedSpeed = std::clamp(requestedSpeed + 1, 1.0, 6.0);
     if (id == Slower) requestedSpeed = std::clamp(requestedSpeed - 1, 1.0, 6.0);
 }
-
 void Movement::initialize() {
     SimConnect_AddToDataDefinition(connection, motionDefinition, "VELOCITY BODY Z", "feet per second");
     SimConnect_AddToDataDefinition(connection, motionDefinition, "ROTATION VELOCITY BODY Y", "radians per second");
@@ -212,12 +237,3 @@ void Movement::initialize() {
     SimConnect_AddToDataDefinition(connection, positionDefinition, "PLANE LONGITUDE", "degrees");
     SimConnect_AddToDataDefinition(connection, positionDefinition, "PLANE HEADING DEGREES TRUE", "degrees");
 }
-
-
-
-
-
-
-
-
-

@@ -62,7 +62,7 @@ static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
                     double lat, lon, hdg;
                     movement->pose(lat, lon, hdg);
                     tug->follow(lat, lon, hdg, movement->pushSpeed(), movement->yawRate(), dt);
-                } else if (tug && wasActive) tug->depart();
+                } else if (tug && wasActive) tug->depart(movement->departureRequested());
                 else if (tug) tug->idle(dt);
             }
             break;
@@ -102,7 +102,7 @@ static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
                 if (keyClock - previous < 0.20) break;
                 previous = keyClock;
             }
-            if (id == Activate && tug && tug->isDeparting()) { userMessage("Wait for tug departure."); break; }
+            if (tug && tug->isDeparting()) break;
             if (id == Activate) notify("Num 7 received");
             const bool wasActive = movement->isActive();
             movement->command(static_cast<Command>(id));
@@ -112,7 +112,7 @@ static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
                 movement->pose(lat, lon, hdg);
                 tug->spawn(lat, lon, hdg);
             }
-            if (id == Deactivate && tug) tug->cancel();
+            if (id == Deactivate && tug && movement->isDisconnecting()) tug->cancel();
             break;
         }
     }
