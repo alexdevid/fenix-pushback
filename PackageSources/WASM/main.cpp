@@ -38,6 +38,9 @@ static void bindKeys(bool refresh = false) {
 static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
     if (!movement) return;
     switch (data->dwID) {
+        case SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID:
+            if (tug) tug->assigned(*static_cast<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID*>(data));
+            break;
         case SIMCONNECT_RECV_ID_SIMOBJECT_DATA_BYTYPE:
             if (tug) tug->receive(*static_cast<SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE*>(data), size);
             break;
@@ -52,7 +55,15 @@ static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
             const auto* frame = static_cast<SIMCONNECT_RECV_EVENT_FRAME*>(data);
             if (frame->uEventID == motionFrame && frame->fFrameRate > 0) {
                 keyClock += 1.0 / frame->fFrameRate;
-                movement->update(std::clamp(static_cast<double>(frame->fSimSpeed / frame->fFrameRate), 0.0, 0.1));
+                const bool wasActive = movement->isActive();
+                const double dt = std::clamp(static_cast<double>(frame->fSimSpeed / frame->fFrameRate), 0.0, 0.1);
+                movement->update(dt);
+                if (tug && movement->isActive()) {
+                    double lat, lon, hdg;
+                    movement->pose(lat, lon, hdg);
+                    tug->follow(lat, lon, hdg, movement->pushSpeed(), movement->yawRate(), dt);
+                } else if (tug && wasActive) tug->depart();
+                else if (tug) tug->idle(dt);
             }
             break;
         }
@@ -89,10 +100,16 @@ static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
                 if (keyClock - previous < 0.20) break;
                 previous = keyClock;
             }
+            if (id == Activate && tug && tug->isDeparting()) { notify("Wait for tug departure."); break; }
             if (id == Activate) notify("Num 7 received");
             const bool wasActive = movement->isActive();
             movement->command(static_cast<Command>(id));
-            if (id == Activate && !wasActive && movement->isActive() && tug) tug->scan();
+            if (id == Activate && !wasActive && movement->isActive() && tug) {
+                tug->scan();
+                double lat, lon, hdg;
+                movement->pose(lat, lon, hdg);
+                tug->spawn(lat, lon, hdg);
+            }
             if (id == Deactivate && tug) tug->cancel();
             break;
         }
@@ -130,6 +147,7 @@ extern "C" MSFS_CALLBACK void module_init() {
 extern "C" MSFS_CALLBACK void module_deinit() {
     if (connection) SimConnect_SetInputGroupState(connection, group, SIMCONNECT_STATE_OFF);
     if (movement) movement->shutdown();
+    if (tug) tug->reset();
     delete tug;
     tug = nullptr;
     delete movement;
@@ -137,16 +155,3 @@ extern "C" MSFS_CALLBACK void module_deinit() {
     if (connection) SimConnect_Close(connection);
     connection = 0;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

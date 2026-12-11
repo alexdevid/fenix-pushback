@@ -1,6 +1,6 @@
 # Fenix Pushback
 
-Unofficial MSFS 2024 Community add-on for keyboard-controlled pushback. Uses WASM and SimConnect to control aircraft movement independently of the simulator's native pushback routing.
+Unofficial MSFS 2024 Community add-on for keyboard-controlled pushback. Uses WASM and SimConnect to control aircraft movement independently of the simulator's native pushback routing, with a visible Asobo pushback tug.
 
 No external application, toolbar panel, JavaScript bridge or aircraft-file modifications required.
 
@@ -19,26 +19,26 @@ Download the latest release ZIP and extract the `alexdevid-fenix-pushback` folde
 | Num 4 / 6 | Turn left / right |
 | Num + / - | Increase / decrease speed |
 | Num 0 | Stop movement |
-| Num 9 | Lower nose and deactivate |
+| Num 9 | Lower nose and send tug back |
 
 1. Set the parking brake, disconnect ground power and remove wheel chocks.
 2. Press Num 7 and wait for the ready message.
 3. Release the parking brake and use Num 5, 4 or 6 to move.
-4. Press Num 0 to stop. Resume if necessary, or set the parking brake and press Num 9 to finish.
+4. Press Num 0 to stop. Resume if necessary, or set the parking brake and press Num 9 to finish. Wait for the tug to clear the nose gear before taxiing.
 
 Remove conflicting simulator keyboard bindings. Status messages are currently available in the DevMode console under `[PushbackWASM]`.
 
 ## Compatibility and limitations
 
-- Fenix A320: tested, including engine startup, GPU and chock interlocks.
+- Fenix A320 family: tested, including the visual tug, engine startup, GPU and chock interlocks.
 - iniBuilds A320neo / A321LR: basic movement tested; GPU checked, chocks must be removed manually.
 - Asobo 737 BBJ and 747: basic movement tested; aircraft-specific equipment detection is not implemented.
 - iniBuilds A350: keyboard input issue remains unresolved.
 - PMDG 737 (MSFS 2020 import): not verified.
 
-The default nearby tug is relocated automatically on flight initialization when detected, with Num 7 as a fallback. No custom visual tug is spawned yet. The relocation destination is not scenery-aware.
+The default nearby tug is relocated automatically on flight initialization when detected. A blue or white Asobo tug is spawned at the nose gear, with Num 7 as a fallback. It follows the aircraft during pushback, rolls its wheels, articulates on turns, and returns toward its original location before disappearing. The return route and default tug relocation are not scenery-aware; keep the area clear. The locking mechanism is not animated.
 
-Main wheels may rotate in the wrong direction with engines running. Use the add-on on the ground only; compatibility with other aircraft is experimental.
+Main wheels may rotate in the wrong direction with engines running. Use the add-on on the ground only; compatibility with other aircraft is experimental and the new visual tug has not been verified on them.
 
 ## Build
 
@@ -57,7 +57,7 @@ The installable package is generated at `Packages/alexdevid-fenix-pushback`.
 - `aircraft.h/.cpp` — generic aircraft interface and profile selection.
 - `aircraft/fenix.h/.cpp` and `aircraft/inibuilds.h/.cpp` — aircraft-specific overrides.
 - `messages.h/.cpp` — notification output (currently console only).
-- `tug.h/.cpp` — default tug detection and relocation.
+- `tug.h/.cpp` — default tug relocation, visual tug spawning, following, articulation and departure.
 
 Aircraft-specific logic and tug handling are separate from the shared movement controller.
 

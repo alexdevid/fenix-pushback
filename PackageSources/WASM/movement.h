@@ -14,6 +14,9 @@ public:
     void update(double dt);
     void command(Command id);
     bool isActive() const { return active; }
+    double pushSpeed() const { return speed; }
+    double yawRate() const { return yaw; }
+    void pose(double& lat, double& lon, double& hdg) const { lat = latitude; lon = longitude; hdg = heading; }
 
 private:
     HANDLE connection;
@@ -36,11 +39,3 @@ private:
     bool writeMotion(double speed, double yaw);
     bool equipmentClear(const Aircraft& aircraft);
 };
-
-
-
-
-
-
-
-

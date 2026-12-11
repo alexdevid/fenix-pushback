@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.3.0
+
+- Added a visible pushback tug using the built-in Asobo blue or white model, selected randomly.
+- Spawn the tug at the nose gear during flight initialization, with a fallback on Num 7.
+- Keep the tug aligned with the aircraft before and during pushback, with animated wheels and smooth articulation on turns.
+- After Num 9, lower the nose and animate tug departure: clear the nose gear, turn toward the original stand and drive back before removal.
+- Tested the full visual pushback sequence with Fenix.
+
+### Known limitations
+
+- Visual tug compatibility on other aircraft has not yet been verified.
+- Tug return route does not include obstacle avoidance; locking mechanism animation is not implemented.
+- Main aircraft wheels may rotate incorrectly with engines running.
+- No in-game notification overlay yet; iniBuilds A350 keyboard issue remains unresolved.
+
 ## v0.2.0
 
 - Replaced the JavaScript/native pushback controller with a standalone WASM/SimConnect module.
