@@ -17,6 +17,7 @@
     try {
         const notifications = RegisterViewListener('JS_LISTENER_NOTIFICATIONS');
         const listener = RegisterViewListener('JS_LISTENER_COMM_BUS');
+        const sounds = RegisterViewListener('JS_LISTENER_SOUND');
 
         function show(value, style) {
             const message = String(value).replace(/\0/g, '');
@@ -39,6 +40,10 @@
                     buttons: []
                 }
             });
+            if (style === 'WARNING') {
+                sounds.call('PLAY_SOUND', 'UI_NOTIFICATION_POPUP_APPEAR')
+                    .catch(error => console.warn('[PushbackNotifications]', error));
+            }
         }
         listener.on('alexdevid.pushback.message', value => show(value, 'INFO'));
         listener.on('alexdevid.pushback.warning', value => show(value, 'WARNING'));
