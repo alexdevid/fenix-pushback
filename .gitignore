@@ -1,6 +1,8 @@
 # MSFS SDK build output
 /Packages/
 /_PackageInt/
+/PackageSources/modules/
+/.legacy-js/
 /*.zip
 
 # SDK user settings
@@ -13,3 +15,11 @@
 # OS
 Thumbs.db
 .DS_Store
+
+# SDK generated metadata and debugger logs
+/PackagesMetadata/
+/PublishingGroupsContent/
+/PublishingGroupsMetadata/
+/_PublishingGroupInt/
+*.log
+/*.zip.tmp

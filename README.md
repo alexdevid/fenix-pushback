@@ -1,29 +1,74 @@
-# Fenix Pushback v0.1.0
-Unofficial MSFS 2024 Community add-on. Native Fenix EFB pushback commands via localhost GraphQL. Toolbar icon loads the script automatically using the Parallel 42 toolbar injection technique (MIT, see LICENSE). No shared view listener code or simulator file overrides.
+# Fenix Pushback
 
-## Download
+Unofficial MSFS 2024 Community add-on for keyboard-controlled pushback. Uses WASM and SimConnect to control aircraft movement independently of the simulator's native pushback routing.
 
-[Download latest release](https://github.com/alexdevid/fenix-pushback/releases/latest)
+No external application, toolbar panel, JavaScript bridge or aircraft-file modifications required.
+
+## Installation
+
+Download the latest release ZIP and extract the `alexdevid-fenix-pushback` folder into your MSFS Community folder.
+
+[Download latest release](https://github.com/alexdevid/fenix-pushback/releases/latest) · [Changelog](CHANGELOG.md)
+
+## Controls (Num Lock on)
+
+| Key | Action |
+| --- | --- |
+| Num 7 | Prepare pushback and lift nose |
+| Num 5 | Push straight / resume |
+| Num 4 / 6 | Turn left / right |
+| Num + / - | Increase / decrease speed |
+| Num 0 | Stop movement |
+| Num 9 | Lower nose and deactivate |
+
+1. Set the parking brake, disconnect ground power and remove wheel chocks.
+2. Press Num 7 and wait for the ready message.
+3. Release the parking brake and use Num 5, 4 or 6 to move.
+4. Press Num 0 to stop. Resume if necessary, or set the parking brake and press Num 9 to finish.
+
+Remove conflicting simulator keyboard bindings. Status messages are currently available in the DevMode console under `[PushbackWASM]`.
+
+## Compatibility and limitations
+
+- Fenix A320: tested, including engine startup, GPU and chock interlocks.
+- iniBuilds A320neo / A321LR: basic movement tested; GPU checked, chocks must be removed manually.
+- Asobo 737 BBJ and 747: basic movement tested; aircraft-specific equipment detection is not implemented.
+- iniBuilds A350: keyboard input issue remains unresolved.
+- PMDG 737 (MSFS 2020 import): not verified.
+
+The default nearby tug is relocated automatically on flight initialization when detected, with Num 7 as a fallback. No custom visual tug is spawned yet. The relocation destination is not scenery-aware.
+
+Main wheels may rotate in the wrong direction with engines running. Use the add-on on the ground only; compatibility with other aircraft is experimental.
 
 ## Build
-From the extracted source directory in PowerShell, with MSFS closed:
+
+Requires the MSFS 2024 SDK and PowerShell 7. With MSFS closed:
 
 ```powershell
-& "{PATH-TO-MSFS2024-SDK}\Tools\bin\fspackagetool.exe" ".\alexdevid-fenix-pushback.xml" -forcesteam
+.\build.ps1 -SDK "F:\MSFS\MSFS2024SDK"
 ```
 
-## Controls (Num Lock on, no modifiers)
-| Key   | Action         |
-|-------|----------------|
-| Num 5 | Straight       |
-| Num 4 | Turn left      |
-| Num 6 | Turn right     |
-| Num 0 | Stop           |
-| Num 7 | Connect tug    |
-| Num 9 | Disconnect tug |
+The installable package is generated at `Packages/alexdevid-fenix-pushback`.
 
-Edit PackageSources\HTML_UI\InGamePanels\AlexdevidFenixPushback\config.json and rebuild to change bindings. 
+## Source architecture
 
-Remove conflicting simulator bindings. Toolbar panel does not need to be opened; keep its icon available. 
+- `main.cpp` — SimConnect connection, keyboard bindings and event dispatch.
+- `movement.h/.cpp` — shared pushback lifecycle, position, speed, yaw and nose lift.
+- `aircraft.h/.cpp` — generic aircraft interface and profile selection.
+- `aircraft/fenix.h/.cpp` and `aircraft/inibuilds.h/.cpp` — aircraft-specific overrides.
+- `messages.h/.cpp` — notification output (currently console only).
+- `tug.h/.cpp` — default tug detection and relocation.
 
-Use only in a Fenix flight, on the ground.
+Aircraft-specific logic and tug handling are separate from the shared movement controller.
+
+## Release
+
+Update the package XML version and add its matching heading in CHANGELOG.md.
+
+```powershell
+.\release.ps1                  # Build + create installable ZIP
+.\release.ps1 -Publish -Draft  # Create a draft GitHub release
+.\release.ps1 -Publish         # Publish immediately
+```
+
+Publishing requires GitHub CLI (`gh auth login`) and a clean, committed and pushed repository. The script extracts release notes from the matching changelog section and uploads the versioned ZIP.

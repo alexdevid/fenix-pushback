@@ -1,25 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<AssetPackage Version="0.1.0">
-  <PackageOrderHint>UI_PATCH</PackageOrderHint>
-  <ItemSettings>
-    <ContentType>MISC</ContentType>
-    <Title>Fenix Pushback</Title>
-    <Manufacturer/>
-    <Creator>alexdevid</Creator>
-  </ItemSettings>
-  <Flags><VisibleInStore>false</VisibleInStore><CanBeReferenced>false</CanBeReferenced></Flags>
-  <AssetGroups>
-    <AssetGroup Name="ContentInfo">
-      <Type>ContentInfo</Type><Flags><FSXCompatibility>false</FSXCompatibility></Flags>
-      <AssetDir>PackageDefinitions\alexdevid-fenix-pushback\ContentInfo\</AssetDir><OutputDir>ContentInfo\alexdevid-fenix-pushback\</OutputDir>
-    </AssetGroup>
-    <AssetGroup Name="panel">
-      <Type>SPB</Type><Flags><FSXCompatibility>false</FSXCompatibility></Flags>
-      <AssetDir>PackageSources\InGamePanels\</AssetDir><OutputDir>InGamePanels\</OutputDir>
-    </AssetGroup>
-    <AssetGroup Name="ui">
-      <Type>Copy</Type><Flags><FSXCompatibility>false</FSXCompatibility></Flags>
-      <AssetDir>PackageSources\HTML_UI\</AssetDir><OutputDir>html_ui\</OutputDir>
-    </AssetGroup>
-  </AssetGroups>
+<AssetPackage Version="0.2.0">
+	<ItemSettings>
+		<ContentType>MISC</ContentType>
+		<Title>Fenix Pushback</Title>
+		<Manufacturer/>
+		<Creator>alexdevid</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>false</VisibleInStore>
+		<CanBeReferenced>false</CanBeReferenced>
+	</Flags>
+	<PackageOrderHint>CUSTOM_INSTRUMENT</PackageOrderHint>
+	<AssetGroups>
+		<AssetGroup Name="ContentInfo">
+			<Type Version="0">ContentInfo</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageDefinitions\alexdevid-fenix-pushback\ContentInfo\</AssetDir>
+			<OutputDir>ContentInfo\alexdevid-fenix-pushback\</OutputDir>
+		</AssetGroup>
+		<AssetGroup Name="module">
+			<Type Version="0">Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\modules\</AssetDir>
+			<OutputDir>modules\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
 </AssetPackage>
