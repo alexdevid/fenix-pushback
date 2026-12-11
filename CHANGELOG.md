@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.4.0
+
+- Added native in-game ground crew notifications for pushback status, parking brakes, ground power and wheel chocks.
+- Notifications appear automatically without opening a toolbar panel or EFB app manually.
+- Messages expire after approximately five seconds; repeated messages are deduplicated.
+- Added an internal JavaScript notification bridge using CommBus, with no external application or simulator-file modifications.
+
+### Known limitations
+
+- Notification positioning and spacing are controlled by MSFS.
+- Voice messages are not implemented.
+- Existing aircraft compatibility and tug limitations remain unchanged.
+
 ## v0.3.0
 
 - Added a visible pushback tug using the built-in Asobo blue or white model, selected randomly.

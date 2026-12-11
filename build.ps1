@@ -26,10 +26,16 @@ $thumbnail = Join-Path $output 'ContentInfo\alexdevid-fenix-pushback\thumbnail.j
 New-Item -ItemType Directory -Force (Split-Path $thumbnail) | Out-Null
 Copy-Item -LiteralPath "$PSScriptRoot\PackageDefinitions\alexdevid-fenix-pushback\ContentInfo\thumbnail.jpg" -Destination $thumbnail -Force
 $image = Get-Item -LiteralPath $thumbnail
+Copy-Item "$PSScriptRoot\PackageSources\HTML_UI\*" -Destination (New-Item -ItemType Directory -Force "$output\html_ui").FullName -Recurse -Force
 $content = @(
     @{ path = 'modules/pushback.wasm'; size = $file.Length; date = $file.LastWriteTimeUtc.ToFileTimeUtc() }
     @{ path = 'ContentInfo/alexdevid-fenix-pushback/thumbnail.jpg'; size = $image.Length; date = $image.LastWriteTimeUtc.ToFileTimeUtc() }
 )
+foreach ($dir in @('html_ui')) {
+    foreach ($asset in (Get-ChildItem "$output\$dir" -Recurse -File)) {
+        $content += @{ path = $asset.FullName.Substring($output.Length + 1).Replace('\','/'); size = $asset.Length; date = $asset.LastWriteTimeUtc.ToFileTimeUtc() }
+    }
+}
 @{ content = $content } | ConvertTo-Json -Depth 5 | Set-Content "$output\layout.json" -Encoding utf8NoBOM
-@{ dependencies = @(); content_type = 'MISC'; title = 'Fenix Pushback'; manufacturer = ''; creator = 'alexdevid'; package_version = $version; minimum_game_version = '1.9.36'; export_type = 'Community'; total_package_size = [string]($file.Length + $image.Length); release_notes = @{ neutral = @{ LastUpdate = ''; OlderHistory = '' } } } | ConvertTo-Json -Depth 5 | Set-Content "$output\manifest.json" -Encoding utf8NoBOM
+@{ dependencies = @(); content_type = 'MISC'; title = 'Fenix Pushback'; manufacturer = ''; creator = 'alexdevid'; package_version = $version; minimum_game_version = '1.9.36'; export_type = 'Community'; total_package_size = [string](($content | Measure-Object -Property size -Sum).Sum); release_notes = @{ neutral = @{ LastUpdate = ''; OlderHistory = '' } } } | ConvertTo-Json -Depth 5 | Set-Content "$output\manifest.json" -Encoding utf8NoBOM
 Write-Host "Built $output"

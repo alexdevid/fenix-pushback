@@ -63,8 +63,8 @@ bool Movement::writePitch(double pitch) {
 }
 
 bool Movement::equipmentClear(const Aircraft& aircraft) {
-    if (aircraft.gpuConnected()) { notify("Please disconnect ground power before moving."); return false; }
-    if (aircraft.chocksEnabled()) { notify("Please remove wheel chocks before moving."); return false; }
+    if (aircraft.gpuConnected()) { userMessage("Please disconnect ground power before moving."); return false; }
+    if (aircraft.chocksEnabled()) { userMessage("Please remove wheel chocks before moving."); return false; }
     return true;
 }
 bool Movement::writeMotion(double speed, double yaw) {
@@ -80,12 +80,12 @@ void Movement::update(double dt) {
         !read("PUSHBACK ATTACHED", "Bool", attached) || attached != 0) {
         releasePosition();
         active = moving = false;
-        notify("Experimental movement ended");
+        userMessage("Experimental movement ended");
         return;
     }
     const bool parked = aircraft->parkingBrakeSet();
     if (!ready && !lowering && (!parked || !equipmentClear(*aircraft))) {
-        if (!parked) notify("Please set parking brakes during nose lift.");
+        if (!parked) userMessage("Please set parking brakes during nose lift.");
         moving = false;
         lowering = true;
     }
@@ -96,7 +96,7 @@ void Movement::update(double dt) {
         if (!writePitch(basePitch - noseLift)) {
             moving = false;
             lowering = true;
-            notify("Nose lift write failed");
+            userMessage("Nose lift write failed");
             releasePosition();
             active = false;
             writeMotion(0, 0);
@@ -105,7 +105,7 @@ void Movement::update(double dt) {
             writeMotion(0, 0);
             releasePosition();
             active = moving = liftRequested = lowering = false;
-            notify("Experimental movement ended");
+            userMessage("Experimental movement ended");
             return;
         }
     }
@@ -114,9 +114,9 @@ void Movement::update(double dt) {
         if (read("PLANE PITCH DEGREES", "degrees", actualPitch) &&
             std::abs(actualPitch - (basePitch - 1.2)) <= 0.15) {
             ready = true;
-            notify("Ready for pushback. Release parking brakes.");
+            userMessage("Ready for pushback. Release parking brakes.");
         } else if ((liftWait += dt) >= 5.0) {
-            notify("Nose lift confirmation timed out.");
+            userMessage("Nose lift confirmation timed out.");
             lowering = true;
         }
     }
@@ -132,12 +132,12 @@ void Movement::update(double dt) {
         moving = false;
         speed = yaw = 0;
         lowering = true;
-        notify("Position write failed. Please set parking brakes.");
+        userMessage("Position write failed. Please set parking brakes.");
     }
     if (!writeMotion(speed, 0)) {
         releasePosition();
         active = moving = false;
-        notify("Experimental motion write failed");
+        userMessage("Experimental motion write failed");
     }
 }
 
@@ -146,7 +146,7 @@ void Movement::command(Command id) {
     double ground, groundSpeed, attached;
     if (!read("SIM ON GROUND", "Bool", ground) || !read("GROUND VELOCITY", "knots", groundSpeed) ||
         !read("PUSHBACK ATTACHED", "Bool", attached)) {
-        notify("State read failed");
+        userMessage("State read failed");
         return;
     }
     if (ground != 1 || attached != 0) {
@@ -161,11 +161,11 @@ void Movement::command(Command id) {
     const bool parked = profile.parkingBrakeSet();
 
     if (id == Activate) {
-        if (!parked) { notify("Please set parking brakes before starting."); return; }
+        if (!parked) { userMessage("Please set parking brakes before starting."); return; }
         if (!equipmentClear(profile)) return;
         if (!active && std::abs(groundSpeed) <= 0.5) {
-            if (!read("PLANE PITCH DEGREES", "degrees", basePitch)) { notify("Pitch read failed"); return; }
-            if (!beginPositionControl()) { notify("Position control unavailable."); return; }
+            if (!read("PLANE PITCH DEGREES", "degrees", basePitch)) { userMessage("Pitch read failed"); return; }
+            if (!beginPositionControl()) { userMessage("Position control unavailable."); return; }
             noseLift = 0;
             liftRequested = true;
             lowering = ready = false;
@@ -176,7 +176,7 @@ void Movement::command(Command id) {
             speed = yaw = 0;
             requestedSpeed = 3;
             turn = 0;
-            notify("Lifting nose. Keep parking brakes set.");
+            userMessage("Lifting nose. Keep parking brakes set.");
         }
         return;
     }
@@ -190,14 +190,14 @@ void Movement::command(Command id) {
     }
     if (id == Stop) {
         moving = false;
-        notify("Pushback stopped. Please set parking brakes.");
+        userMessage("Pushback stopped. Please set parking brakes.");
         return;
     }
     if (!ready || parked || lowering) return;
     if (id >= Straight && id <= Right) {
         if (!equipmentClear(profile)) return;
         turn = id == Left ? -1 : id == Right ? 1 : 0;
-        if (!moving) notify("Pushback started");
+        if (!moving) userMessage("Pushback started");
         moving = true;
     }
     if (id == Faster) requestedSpeed = std::clamp(requestedSpeed + 1, 1.0, 6.0);

@@ -2,7 +2,7 @@
 
 Unofficial MSFS 2024 Community add-on for keyboard-controlled pushback. Uses WASM and SimConnect to control aircraft movement independently of the simulator's native pushback routing, with a visible Asobo pushback tug.
 
-No external application, toolbar panel, JavaScript bridge or aircraft-file modifications required.
+No external application, toolbar interaction or aircraft-file modifications required. Native on-screen ground crew notifications are displayed automatically through an internal JavaScript notification bridge.
 
 ## Installation
 
@@ -26,7 +26,7 @@ Download the latest release ZIP and extract the `alexdevid-fenix-pushback` folde
 3. Release the parking brake and use Num 5, 4 or 6 to move.
 4. Press Num 0 to stop. Resume if necessary, or set the parking brake and press Num 9 to finish. Wait for the tug to clear the nose gear before taxiing.
 
-Remove conflicting simulator keyboard bindings. Status messages are currently available in the DevMode console under `[PushbackWASM]`.
+Remove conflicting simulator keyboard bindings. Ground crew messages appear automatically in the native MSFS notification area and disappear after approximately five seconds. Diagnostic logs remain available in the DevMode console under `[PushbackWASM]`.
 
 ## Compatibility and limitations
 
@@ -56,10 +56,12 @@ The installable package is generated at `Packages/alexdevid-fenix-pushback`.
 - `movement.h/.cpp` — shared pushback lifecycle, position, speed, yaw and nose lift.
 - `aircraft.h/.cpp` — generic aircraft interface and profile selection.
 - `aircraft/fenix.h/.cpp` and `aircraft/inibuilds.h/.cpp` — aircraft-specific overrides.
-- `messages.h/.cpp` — notification output (currently console only).
+- `messages.h/.cpp` — console output, notification dispatch and expiry.
 - `tug.h/.cpp` — default tug relocation, visual tug spawning, following, articulation and departure.
 
-Aircraft-specific logic and tug handling are separate from the shared movement controller.
+- `HTML_UI/efb_ui/efb_apps/AlexdevidPushbackBootstrap/` - automatically loaded JavaScript listener for native notification rendering.
+
+Aircraft-specific logic and tug handling are separate from the shared movement controller. Notification positioning and spacing are controlled by MSFS.
 
 ## Release
 

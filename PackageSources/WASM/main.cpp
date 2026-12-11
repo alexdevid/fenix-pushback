@@ -70,6 +70,7 @@ static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
         case SIMCONNECT_RECV_ID_EVENT: {
             const auto id = static_cast<SIMCONNECT_RECV_EVENT*>(data)->uEventID;
             if (id == simStop) {
+                clearMessages();
                 keyboardRefreshSeconds = -1;
                 movement->shutdown();
                 if (tug) tug->reset();
@@ -85,6 +86,7 @@ static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
                 break;
             }
             if (id == keyboardTick) {
+                updateMessages();
                 if (keyboardRefreshSeconds >= 0) {
                     ++keyboardRefreshSeconds;
                     if (tug && (keyboardRefreshSeconds == 1 || keyboardRefreshSeconds == 5 ||
@@ -100,7 +102,7 @@ static void CALLBACK dispatch(SIMCONNECT_RECV* data, DWORD size, void*) {
                 if (keyClock - previous < 0.20) break;
                 previous = keyClock;
             }
-            if (id == Activate && tug && tug->isDeparting()) { notify("Wait for tug departure."); break; }
+            if (id == Activate && tug && tug->isDeparting()) { userMessage("Wait for tug departure."); break; }
             if (id == Activate) notify("Num 7 received");
             const bool wasActive = movement->isActive();
             movement->command(static_cast<Command>(id));
